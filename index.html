@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agendador de Notificações</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            width: 320px;
+        }
+        h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+        input, button {
+            width: 100%;
+            padding: 10px;
+            margin-top: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+        button {
+            background-color: #007BFF;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        #status {
+            margin-top: 15px;
+            font-size: 14px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>Agendar Notificação</h2>
+        
+        <button id="btnPermissao">Ativar Notificações</button>
+        
+        <div style="margin-top: 20px;">
+            <label for="horario">Escolha o horário:</label>
+            <input type="time" id="horario">
+            
+            <label for="mensagem" style="margin-top: 10px; display: block;">Mensagem:</label>
+            <input type="text" id="mensagem" placeholder="Ex: Hora do remédio!" value="Lembrete importante!">
+            
+            <button id="btnAgendar">Agendar</button>
+        </div>
+
+        <p id="status">Permissão pendente.</p>
+    </div>
+
+    <script>
+        const btnPermissao = document.getElementById('btnPermissao');
+        const btnAgendar = document.getElementById('btnAgendar');
+        const inputHorario = document.getElementById('horario');
+        const inputMensagem = document.getElementById('mensagem');
+        const statusText = document.getElementById('status');
+
+        let alarmeInterval = null;
+
+        // 1. Pedir permissão para enviar notificações
+        btnPermissao.addEventListener('click', () => {
+            if (!("Notification" in window)) {
+                alert("Este navegador não suporta notificações de desktop.");
+                return;
+            }
+
+            Notification.requestPermission().then(permission => {
+                if (permission === "granted") {
+                    statusText.textContent = "Notificações ativadas com sucesso!";
+                    btnPermissao.style.display = "none";
+                } else {
+                    statusText.textContent = "Permissão negada para notificações.";
+                }
+            });
+        });
+
+        // 2. Agendar o horário
+        btnAgendar.addEventListener('click', () => {
+            if (Notification.permission !== "granted") {
+                alert("Por favor, ative as notificações primeiro clicando no botão acima.");
+                return;
+            }
+
+            const horarioEscolhido = inputHorario.value;
+            const mensagemTexto = inputMensagem.value;
+
+            if (!horarioEscolhido) {
+                alert("Por favor, selecione um horário válido.");
+                return;
+            }
+
+            statusText.textContent = `Agendado para as ${horarioEscolhido}!`;
+
+            // Limpa agendamento anterior se houver
+            if (alarmeInterval) clearInterval(alarmeInterval);
+
+            // Verifica a cada segundo se o horário atual bate com o agendado
+            alarmeInterval = setInterval(() => {
+                const agora = new Date();
+                const horas = String(agora.getHours()).padStart(2, '0');
+                const minutos = String(agora.getMinutes()).padStart(2, '0');
+                const horaAtualFormatada = `${horas}:${minutos}`;
+
+                if (horaAtualFormatada === horarioEscolhido) {
+                    new Notification("Alarme!", {
+                        body: mensagemTexto,
+                        icon: "https://cdn-icons-png.flaticon.com/512/3239/3239952.png"
+                    });
+                    
+                    // Para o alarme após disparar para não repetir infinitamente no mesmo minuto
+                    clearInterval(alarmeInterval);
+                    statusText.textContent = "Notificação enviada!";
+                }
+            }, 1000);
+        });
+    </script>
+
+</body>
+</html>
